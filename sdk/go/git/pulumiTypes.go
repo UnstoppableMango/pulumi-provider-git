@@ -16,6 +16,8 @@ var _ = internal.GetEnvOrDefault
 type BranchRepository struct {
 	// Authentication details used to connect to the repository.
 	Auth *BranchRepositoryAuth `pulumi:"auth"`
+	// Branch currently checked out in the working copy this configuration runs from. Set it from `data.git_repository.<name>.local.head_ref` to be warned when applying this resource would rewrite the branch Terraform is running from. Purely advisory: it never changes which branch is pushed.
+	HeadRef *string `pulumi:"headRef"`
 	// Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
 	Host *string `pulumi:"host"`
 	// URL of the repository.
@@ -36,6 +38,8 @@ type BranchRepositoryInput interface {
 type BranchRepositoryArgs struct {
 	// Authentication details used to connect to the repository.
 	Auth BranchRepositoryAuthPtrInput `pulumi:"auth"`
+	// Branch currently checked out in the working copy this configuration runs from. Set it from `data.git_repository.<name>.local.head_ref` to be warned when applying this resource would rewrite the branch Terraform is running from. Purely advisory: it never changes which branch is pushed.
+	HeadRef pulumi.StringPtrInput `pulumi:"headRef"`
 	// Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
 	Host pulumi.StringPtrInput `pulumi:"host"`
 	// URL of the repository.
@@ -124,6 +128,11 @@ func (o BranchRepositoryOutput) Auth() BranchRepositoryAuthPtrOutput {
 	return o.ApplyT(func(v BranchRepository) *BranchRepositoryAuth { return v.Auth }).(BranchRepositoryAuthPtrOutput)
 }
 
+// Branch currently checked out in the working copy this configuration runs from. Set it from `data.git_repository.<name>.local.head_ref` to be warned when applying this resource would rewrite the branch Terraform is running from. Purely advisory: it never changes which branch is pushed.
+func (o BranchRepositoryOutput) HeadRef() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v BranchRepository) *string { return v.HeadRef }).(pulumi.StringPtrOutput)
+}
+
 // Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
 func (o BranchRepositoryOutput) Host() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v BranchRepository) *string { return v.Host }).(pulumi.StringPtrOutput)
@@ -166,6 +175,16 @@ func (o BranchRepositoryPtrOutput) Auth() BranchRepositoryAuthPtrOutput {
 		}
 		return v.Auth
 	}).(BranchRepositoryAuthPtrOutput)
+}
+
+// Branch currently checked out in the working copy this configuration runs from. Set it from `data.git_repository.<name>.local.head_ref` to be warned when applying this resource would rewrite the branch Terraform is running from. Purely advisory: it never changes which branch is pushed.
+func (o BranchRepositoryPtrOutput) HeadRef() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *BranchRepository) *string {
+		if v == nil {
+			return nil
+		}
+		return v.HeadRef
+	}).(pulumi.StringPtrOutput)
 }
 
 // Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
@@ -463,7 +482,7 @@ func (o ProviderAuthPtrOutput) Token() pulumi.StringPtrOutput {
 }
 
 type GetPatchAuth struct {
-	// Token used to authenticate with the GitHub or GitLab API.
+	// Token used to authenticate with the repository host.
 	Token *string `pulumi:"token"`
 }
 
@@ -479,7 +498,7 @@ type GetPatchAuthInput interface {
 }
 
 type GetPatchAuthArgs struct {
-	// Token used to authenticate with the GitHub or GitLab API.
+	// Token used to authenticate with the repository host.
 	Token pulumi.StringPtrInput `pulumi:"token"`
 }
 
@@ -560,7 +579,7 @@ func (o GetPatchAuthOutput) ToGetPatchAuthPtrOutputWithContext(ctx context.Conte
 	}).(GetPatchAuthPtrOutput)
 }
 
-// Token used to authenticate with the GitHub or GitLab API.
+// Token used to authenticate with the repository host.
 func (o GetPatchAuthOutput) Token() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v GetPatchAuth) *string { return v.Token }).(pulumi.StringPtrOutput)
 }
@@ -589,7 +608,7 @@ func (o GetPatchAuthPtrOutput) Elem() GetPatchAuthOutput {
 	}).(GetPatchAuthOutput)
 }
 
-// Token used to authenticate with the GitHub or GitLab API.
+// Token used to authenticate with the repository host.
 func (o GetPatchAuthPtrOutput) Token() pulumi.StringPtrOutput {
 	return o.ApplyT(func(v *GetPatchAuth) *string {
 		if v == nil {
@@ -1124,6 +1143,238 @@ func (o GetRepositoryAuthPtrOutput) Token() pulumi.StringPtrOutput {
 	}).(pulumi.StringPtrOutput)
 }
 
+type GetRepositoryLocal struct {
+	// Name of the branch currently checked out in the discovered working copy. Empty when `HEAD` is detached or the repository has no commits.
+	HeadRef string `pulumi:"headRef"`
+	// Commit `HEAD` points at in the discovered working copy. Empty when the repository has no commits.
+	HeadSha string `pulumi:"headSha"`
+	// Path anywhere inside the working copy to discover; parent directories are walked until a repository is found. Defaults to the directory Terraform was invoked from. Relative paths resolve against the provider process's working directory, so prefer `path.root` when the configuration may be applied from elsewhere.
+	Path *string `pulumi:"path"`
+	// Name of the git remote to read the URL from. Defaults to `origin`.
+	Remote *string `pulumi:"remote"`
+	// URL of `remote` exactly as the discovered repository's git config records it, before any rewrite to `https`. Differs from `url` when an SSH remote was rewritten for token auth.
+	RemoteUrl string `pulumi:"remoteUrl"`
+	// Absolute path of the discovered working tree's root. Empty for a bare repository.
+	Root string `pulumi:"root"`
+}
+
+// GetRepositoryLocalInput is an input type that accepts GetRepositoryLocalArgs and GetRepositoryLocalOutput values.
+// You can construct a concrete instance of `GetRepositoryLocalInput` via:
+//
+//	GetRepositoryLocalArgs{...}
+type GetRepositoryLocalInput interface {
+	pulumi.Input
+
+	ToGetRepositoryLocalOutput() GetRepositoryLocalOutput
+	ToGetRepositoryLocalOutputWithContext(context.Context) GetRepositoryLocalOutput
+}
+
+type GetRepositoryLocalArgs struct {
+	// Name of the branch currently checked out in the discovered working copy. Empty when `HEAD` is detached or the repository has no commits.
+	HeadRef pulumi.StringInput `pulumi:"headRef"`
+	// Commit `HEAD` points at in the discovered working copy. Empty when the repository has no commits.
+	HeadSha pulumi.StringInput `pulumi:"headSha"`
+	// Path anywhere inside the working copy to discover; parent directories are walked until a repository is found. Defaults to the directory Terraform was invoked from. Relative paths resolve against the provider process's working directory, so prefer `path.root` when the configuration may be applied from elsewhere.
+	Path pulumi.StringPtrInput `pulumi:"path"`
+	// Name of the git remote to read the URL from. Defaults to `origin`.
+	Remote pulumi.StringPtrInput `pulumi:"remote"`
+	// URL of `remote` exactly as the discovered repository's git config records it, before any rewrite to `https`. Differs from `url` when an SSH remote was rewritten for token auth.
+	RemoteUrl pulumi.StringInput `pulumi:"remoteUrl"`
+	// Absolute path of the discovered working tree's root. Empty for a bare repository.
+	Root pulumi.StringInput `pulumi:"root"`
+}
+
+func (GetRepositoryLocalArgs) ElementType() reflect.Type {
+	return reflect.TypeOf((*GetRepositoryLocal)(nil)).Elem()
+}
+
+func (i GetRepositoryLocalArgs) ToGetRepositoryLocalOutput() GetRepositoryLocalOutput {
+	return i.ToGetRepositoryLocalOutputWithContext(context.Background())
+}
+
+func (i GetRepositoryLocalArgs) ToGetRepositoryLocalOutputWithContext(ctx context.Context) GetRepositoryLocalOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(GetRepositoryLocalOutput)
+}
+
+func (i GetRepositoryLocalArgs) ToGetRepositoryLocalPtrOutput() GetRepositoryLocalPtrOutput {
+	return i.ToGetRepositoryLocalPtrOutputWithContext(context.Background())
+}
+
+func (i GetRepositoryLocalArgs) ToGetRepositoryLocalPtrOutputWithContext(ctx context.Context) GetRepositoryLocalPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(GetRepositoryLocalOutput).ToGetRepositoryLocalPtrOutputWithContext(ctx)
+}
+
+// GetRepositoryLocalPtrInput is an input type that accepts GetRepositoryLocalArgs, GetRepositoryLocalPtr and GetRepositoryLocalPtrOutput values.
+// You can construct a concrete instance of `GetRepositoryLocalPtrInput` via:
+//
+//	        GetRepositoryLocalArgs{...}
+//
+//	or:
+//
+//	        nil
+type GetRepositoryLocalPtrInput interface {
+	pulumi.Input
+
+	ToGetRepositoryLocalPtrOutput() GetRepositoryLocalPtrOutput
+	ToGetRepositoryLocalPtrOutputWithContext(context.Context) GetRepositoryLocalPtrOutput
+}
+
+type getRepositoryLocalPtrType GetRepositoryLocalArgs
+
+func GetRepositoryLocalPtr(v *GetRepositoryLocalArgs) GetRepositoryLocalPtrInput {
+	return (*getRepositoryLocalPtrType)(v)
+}
+
+func (*getRepositoryLocalPtrType) ElementType() reflect.Type {
+	return reflect.TypeOf((**GetRepositoryLocal)(nil)).Elem()
+}
+
+func (i *getRepositoryLocalPtrType) ToGetRepositoryLocalPtrOutput() GetRepositoryLocalPtrOutput {
+	return i.ToGetRepositoryLocalPtrOutputWithContext(context.Background())
+}
+
+func (i *getRepositoryLocalPtrType) ToGetRepositoryLocalPtrOutputWithContext(ctx context.Context) GetRepositoryLocalPtrOutput {
+	return pulumi.ToOutputWithContext(ctx, i).(GetRepositoryLocalPtrOutput)
+}
+
+type GetRepositoryLocalOutput struct{ *pulumi.OutputState }
+
+func (GetRepositoryLocalOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((*GetRepositoryLocal)(nil)).Elem()
+}
+
+func (o GetRepositoryLocalOutput) ToGetRepositoryLocalOutput() GetRepositoryLocalOutput {
+	return o
+}
+
+func (o GetRepositoryLocalOutput) ToGetRepositoryLocalOutputWithContext(ctx context.Context) GetRepositoryLocalOutput {
+	return o
+}
+
+func (o GetRepositoryLocalOutput) ToGetRepositoryLocalPtrOutput() GetRepositoryLocalPtrOutput {
+	return o.ToGetRepositoryLocalPtrOutputWithContext(context.Background())
+}
+
+func (o GetRepositoryLocalOutput) ToGetRepositoryLocalPtrOutputWithContext(ctx context.Context) GetRepositoryLocalPtrOutput {
+	return o.ApplyTWithContext(ctx, func(_ context.Context, v GetRepositoryLocal) *GetRepositoryLocal {
+		return &v
+	}).(GetRepositoryLocalPtrOutput)
+}
+
+// Name of the branch currently checked out in the discovered working copy. Empty when `HEAD` is detached or the repository has no commits.
+func (o GetRepositoryLocalOutput) HeadRef() pulumi.StringOutput {
+	return o.ApplyT(func(v GetRepositoryLocal) string { return v.HeadRef }).(pulumi.StringOutput)
+}
+
+// Commit `HEAD` points at in the discovered working copy. Empty when the repository has no commits.
+func (o GetRepositoryLocalOutput) HeadSha() pulumi.StringOutput {
+	return o.ApplyT(func(v GetRepositoryLocal) string { return v.HeadSha }).(pulumi.StringOutput)
+}
+
+// Path anywhere inside the working copy to discover; parent directories are walked until a repository is found. Defaults to the directory Terraform was invoked from. Relative paths resolve against the provider process's working directory, so prefer `path.root` when the configuration may be applied from elsewhere.
+func (o GetRepositoryLocalOutput) Path() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v GetRepositoryLocal) *string { return v.Path }).(pulumi.StringPtrOutput)
+}
+
+// Name of the git remote to read the URL from. Defaults to `origin`.
+func (o GetRepositoryLocalOutput) Remote() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v GetRepositoryLocal) *string { return v.Remote }).(pulumi.StringPtrOutput)
+}
+
+// URL of `remote` exactly as the discovered repository's git config records it, before any rewrite to `https`. Differs from `url` when an SSH remote was rewritten for token auth.
+func (o GetRepositoryLocalOutput) RemoteUrl() pulumi.StringOutput {
+	return o.ApplyT(func(v GetRepositoryLocal) string { return v.RemoteUrl }).(pulumi.StringOutput)
+}
+
+// Absolute path of the discovered working tree's root. Empty for a bare repository.
+func (o GetRepositoryLocalOutput) Root() pulumi.StringOutput {
+	return o.ApplyT(func(v GetRepositoryLocal) string { return v.Root }).(pulumi.StringOutput)
+}
+
+type GetRepositoryLocalPtrOutput struct{ *pulumi.OutputState }
+
+func (GetRepositoryLocalPtrOutput) ElementType() reflect.Type {
+	return reflect.TypeOf((**GetRepositoryLocal)(nil)).Elem()
+}
+
+func (o GetRepositoryLocalPtrOutput) ToGetRepositoryLocalPtrOutput() GetRepositoryLocalPtrOutput {
+	return o
+}
+
+func (o GetRepositoryLocalPtrOutput) ToGetRepositoryLocalPtrOutputWithContext(ctx context.Context) GetRepositoryLocalPtrOutput {
+	return o
+}
+
+func (o GetRepositoryLocalPtrOutput) Elem() GetRepositoryLocalOutput {
+	return o.ApplyT(func(v *GetRepositoryLocal) GetRepositoryLocal {
+		if v != nil {
+			return *v
+		}
+		var ret GetRepositoryLocal
+		return ret
+	}).(GetRepositoryLocalOutput)
+}
+
+// Name of the branch currently checked out in the discovered working copy. Empty when `HEAD` is detached or the repository has no commits.
+func (o GetRepositoryLocalPtrOutput) HeadRef() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *GetRepositoryLocal) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.HeadRef
+	}).(pulumi.StringPtrOutput)
+}
+
+// Commit `HEAD` points at in the discovered working copy. Empty when the repository has no commits.
+func (o GetRepositoryLocalPtrOutput) HeadSha() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *GetRepositoryLocal) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.HeadSha
+	}).(pulumi.StringPtrOutput)
+}
+
+// Path anywhere inside the working copy to discover; parent directories are walked until a repository is found. Defaults to the directory Terraform was invoked from. Relative paths resolve against the provider process's working directory, so prefer `path.root` when the configuration may be applied from elsewhere.
+func (o GetRepositoryLocalPtrOutput) Path() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *GetRepositoryLocal) *string {
+		if v == nil {
+			return nil
+		}
+		return v.Path
+	}).(pulumi.StringPtrOutput)
+}
+
+// Name of the git remote to read the URL from. Defaults to `origin`.
+func (o GetRepositoryLocalPtrOutput) Remote() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *GetRepositoryLocal) *string {
+		if v == nil {
+			return nil
+		}
+		return v.Remote
+	}).(pulumi.StringPtrOutput)
+}
+
+// URL of `remote` exactly as the discovered repository's git config records it, before any rewrite to `https`. Differs from `url` when an SSH remote was rewritten for token auth.
+func (o GetRepositoryLocalPtrOutput) RemoteUrl() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *GetRepositoryLocal) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.RemoteUrl
+	}).(pulumi.StringPtrOutput)
+}
+
+// Absolute path of the discovered working tree's root. Empty for a bare repository.
+func (o GetRepositoryLocalPtrOutput) Root() pulumi.StringPtrOutput {
+	return o.ApplyT(func(v *GetRepositoryLocal) *string {
+		if v == nil {
+			return nil
+		}
+		return &v.Root
+	}).(pulumi.StringPtrOutput)
+}
+
 func init() {
 	pulumi.RegisterInputType(reflect.TypeOf((*BranchRepositoryInput)(nil)).Elem(), BranchRepositoryArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*BranchRepositoryPtrInput)(nil)).Elem(), BranchRepositoryArgs{})
@@ -1139,6 +1390,8 @@ func init() {
 	pulumi.RegisterInputType(reflect.TypeOf((*GetPatchGitlabPtrInput)(nil)).Elem(), GetPatchGitlabArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*GetRepositoryAuthInput)(nil)).Elem(), GetRepositoryAuthArgs{})
 	pulumi.RegisterInputType(reflect.TypeOf((*GetRepositoryAuthPtrInput)(nil)).Elem(), GetRepositoryAuthArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*GetRepositoryLocalInput)(nil)).Elem(), GetRepositoryLocalArgs{})
+	pulumi.RegisterInputType(reflect.TypeOf((*GetRepositoryLocalPtrInput)(nil)).Elem(), GetRepositoryLocalArgs{})
 	pulumi.RegisterOutputType(BranchRepositoryOutput{})
 	pulumi.RegisterOutputType(BranchRepositoryPtrOutput{})
 	pulumi.RegisterOutputType(BranchRepositoryAuthOutput{})
@@ -1153,4 +1406,6 @@ func init() {
 	pulumi.RegisterOutputType(GetPatchGitlabPtrOutput{})
 	pulumi.RegisterOutputType(GetRepositoryAuthOutput{})
 	pulumi.RegisterOutputType(GetRepositoryAuthPtrOutput{})
+	pulumi.RegisterOutputType(GetRepositoryLocalOutput{})
+	pulumi.RegisterOutputType(GetRepositoryLocalPtrOutput{})
 }

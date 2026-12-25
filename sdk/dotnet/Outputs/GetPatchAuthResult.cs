@@ -15,7 +15,7 @@ namespace UnMango.Git.Outputs
     public sealed class GetPatchAuthResult
     {
         /// <summary>
-        /// Token used to authenticate with the GitHub or GitLab API.
+        /// Token used to authenticate with the repository host.
         /// </summary>
         public readonly string? Token;
 

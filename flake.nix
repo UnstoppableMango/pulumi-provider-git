@@ -82,23 +82,25 @@
 
             cmdGen = "pulumi-tfgen-git";
             cmdRes = "pulumi-resource-git";
-            vendorHash = "sha256-9Cz3X57TokfHCUtMEEDhVQ0eHgTsSgweoZwLhd/94mQ=";
+            vendorHash = "sha256-nTZaWk7vHFTLD4DUe0bOTYS9lytpS5/ChAODZ9hqYD0=";
             extraLdflags = [ "-X ${goModule}/provider/pkg/version.Version=v${version}" ];
 
-            # `sdkDrift.languages` is deliberately unset. It re-runs
-            # `pulumi-tfgen-git <lang>` and diffs the result over the committed
-            # `sdk/<lang>`, which is exactly the check this repo wants, but the
-            # bridge version here delegates codegen to `pulumi package gen-sdk`
-            # and the check derivation has neither the pulumi CLI nor the
-            # language hosts on PATH. Upstream issue #61.
+            # The bridge hands codegen to `pulumi package gen-sdk`, so each
+            # language names the host that command shells out to.
+            sdkDrift.languages = {
+              nodejs.languagePlugin = pkgs.pulumiPackages.pulumi-nodejs;
+              python = {
+                languagePlugin = pkgs.pulumiPackages.pulumi-python;
+                # The committed one is the symlink `make generate_python` adds,
+                # which the check's fresh codegen run has no counterpart for.
+                extraExclude = [ "README.md" ];
+              };
+              go.languagePlugin = pkgs.pulumiPackages.pulumi-go;
+              dotnet.languagePlugin = pulumi2nix.pulumiLanguageDotnet;
+            };
 
             sdks = {
-              # Every SDK opts out of src narrowing: `narrowSdkSrc` crashes in
-              # pure eval on a `src` that is a flake input. Upstream issue #60,
-              # which has the one-line fix. Drop these four lines once it lands
-              # and the SDKs stop rebuilding on unrelated file changes.
               nodejs = {
-                narrowSrc = false;
                 lockFile = ./sdk/nodejs/package-lock.json;
                 # Covers the lock file itself, so the version in it is part of
                 # the hash and every release bump invalidates this line.
@@ -106,17 +108,8 @@
                 npmDepsHash = "sha256-SYv18ouP+fYHB/5ldvrVDgsyobt+PbKXv8uXHK5mw6Q=";
               };
 
-              python.narrowSrc = false;
-
-              go = {
-                narrowSrc = false;
-                vendorHash = "sha256-3m92XeNznUgT2pBgcngUqOn8e0cirwc0Jo47alif6Dw=";
-              };
-
-              dotnet = {
-                narrowSrc = false;
-                nugetDeps = ./nix/dotnet-deps.json;
-              };
+              go.vendorHash = "sha256-3m92XeNznUgT2pBgcngUqOn8e0cirwc0Jo47alif6Dw=";
+              dotnet.nugetDeps = ./nix/dotnet-deps.json;
             };
 
             meta = {

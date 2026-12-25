@@ -1,0 +1,46 @@
+name: Regenerate
+
+# A bump of the bridged terraform-provider-git changes the schema, every SDK
+# and the provider's vendorHash, none of which Renovate can produce. Regenerate
+# them onto Renovate's branch so its PR passes CI without a hand-pushed commit.
+# The branch name comes from the groupName in .github/renovate.json.
+on:
+  push:
+    branches:
+      - renovate/terraform-provider-git
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      # Pushed with the PAT, as in release-please.yml, because a push made with
+      # GITHUB_TOKEN starts no CI run. That push starts this workflow again,
+      # which then finds nothing to commit.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+
+      - uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+
+      - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        with:
+          name: unstoppablemango
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
+      - run: nix develop -c make vendor_hash generate npm_deps
+
+      - name: Commit regenerated sources
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- sdk flake.nix provider/cmd/pulumi-resource-git/schema.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'chore: regenerate for the bridged provider bump'
+          git push

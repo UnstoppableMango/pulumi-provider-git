@@ -28,7 +28,7 @@ class GetRepositoryResult:
     """
     A collection of values returned by getRepository.
     """
-    def __init__(__self__, auth=None, host=None, id=None, url=None):
+    def __init__(__self__, auth=None, host=None, id=None, local=None, url=None):
         if auth and not isinstance(auth, dict):
             raise TypeError("Expected argument 'auth' to be a dict")
         pulumi.set(__self__, "auth", auth)
@@ -38,6 +38,9 @@ class GetRepositoryResult:
         if id and not isinstance(id, str):
             raise TypeError("Expected argument 'id' to be a str")
         pulumi.set(__self__, "id", id)
+        if local and not isinstance(local, dict):
+            raise TypeError("Expected argument 'local' to be a dict")
+        pulumi.set(__self__, "local", local)
         if url and not isinstance(url, str):
             raise TypeError("Expected argument 'url' to be a str")
         pulumi.set(__self__, "url", url)
@@ -52,9 +55,9 @@ class GetRepositoryResult:
 
     @_builtins.property
     @pulumi.getter
-    def host(self) -> Optional[_builtins.str]:
+    def host(self) -> _builtins.str:
         """
-        Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
+        Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`. Inferred from `url`'s hostname when unset.
         """
         return pulumi.get(self, "host")
 
@@ -68,9 +71,17 @@ class GetRepositoryResult:
 
     @_builtins.property
     @pulumi.getter
+    def local(self) -> Optional['outputs.GetRepositoryLocalResult']:
+        """
+        Discovers the repository from a checkout on the filesystem, reading `url` from one of its git remotes instead of taking it literally. Set `local = {}` to discover the repository the Terraform run is executing from.
+        """
+        return pulumi.get(self, "local")
+
+    @_builtins.property
+    @pulumi.getter
     def url(self) -> _builtins.str:
         """
-        URL of the repository.
+        URL of the repository. Computed from the discovered remote when `local` is set.
         """
         return pulumi.get(self, "url")
 
@@ -84,15 +95,17 @@ class AwaitableGetRepositoryResult(GetRepositoryResult):
             auth=self.auth,
             host=self.host,
             id=self.id,
+            local=self.local,
             url=self.url)
 
 
 def get_repository(auth: Optional[Union['GetRepositoryAuthArgs', 'GetRepositoryAuthArgsDict']] = None,
                    host: Optional[_builtins.str] = None,
+                   local: Optional[Union['GetRepositoryLocalArgs', 'GetRepositoryLocalArgsDict']] = None,
                    url: Optional[_builtins.str] = None,
                    opts: Optional[pulumi.InvokeOptions] = None) -> AwaitableGetRepositoryResult:
     """
-    References an existing repository. Reference-only: this provider never creates or deletes repositories on the host. It resolves connection details (URL, host type, auth) used by other resources.
+    References an existing repository. Reference-only: this provider never creates or deletes repositories on the host. It resolves connection details (URL, host type, auth) used by other resources. Exactly one of `url` or `local` must be set: `url` names the repository directly, while `local` discovers it from a checkout on disk, so a configuration stored inside the repository it manages does not have to hardcode its own URL.
 
     ## Example Usage
 
@@ -105,17 +118,24 @@ def get_repository(auth: Optional[Union['GetRepositoryAuthArgs', 'GetRepositoryA
     # Resolves and verifies a public repository via ls-remote.
     this = git.get_repository(url="https://github.com/UnstoppableMango/terraform-provider-git.git",
         host="github")
+    # Discovers the repository this configuration is stored in, reading the URL
+    # from its "origin" remote instead of hardcoding it. `host` is inferred from
+    # that URL, and `local.head_ref` reports the branch currently checked out.
+    current = git.get_repository(local={})
     pulumi.export("repositoryId", this.id)
+    pulumi.export("currentRepositoryUrl", current.url)
     ```
 
 
     :param Union['GetRepositoryAuthArgs', 'GetRepositoryAuthArgsDict'] auth: Authentication details used to connect to the repository.
-    :param _builtins.str host: Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
-    :param _builtins.str url: URL of the repository.
+    :param _builtins.str host: Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`. Inferred from `url`'s hostname when unset.
+    :param Union['GetRepositoryLocalArgs', 'GetRepositoryLocalArgsDict'] local: Discovers the repository from a checkout on the filesystem, reading `url` from one of its git remotes instead of taking it literally. Set `local = {}` to discover the repository the Terraform run is executing from.
+    :param _builtins.str url: URL of the repository. Computed from the discovered remote when `local` is set.
     """
     __args__ = dict()
     __args__['auth'] = auth
     __args__['host'] = host
+    __args__['local'] = local
     __args__['url'] = url
     opts = pulumi.InvokeOptions.merge(_utilities.get_invoke_opts_defaults(), opts)
     __ret__ = pulumi.runtime.invoke('git:index/getRepository:getRepository', __args__, opts=opts, typ=GetRepositoryResult).value
@@ -124,13 +144,15 @@ def get_repository(auth: Optional[Union['GetRepositoryAuthArgs', 'GetRepositoryA
         auth=pulumi.get(__ret__, 'auth'),
         host=pulumi.get(__ret__, 'host'),
         id=pulumi.get(__ret__, 'id'),
+        local=pulumi.get(__ret__, 'local'),
         url=pulumi.get(__ret__, 'url'))
 def get_repository_output(auth: pulumi.Input[Optional[Optional[Union['GetRepositoryAuthArgs', 'GetRepositoryAuthArgsDict']]]] = None,
                           host: pulumi.Input[Optional[Optional[_builtins.str]]] = None,
-                          url: pulumi.Input[Optional[_builtins.str]] = None,
+                          local: pulumi.Input[Optional[Optional[Union['GetRepositoryLocalArgs', 'GetRepositoryLocalArgsDict']]]] = None,
+                          url: pulumi.Input[Optional[Optional[_builtins.str]]] = None,
                           opts: Optional[Union[pulumi.InvokeOptions, pulumi.InvokeOutputOptions]] = None) -> pulumi.Output[GetRepositoryResult]:
     """
-    References an existing repository. Reference-only: this provider never creates or deletes repositories on the host. It resolves connection details (URL, host type, auth) used by other resources.
+    References an existing repository. Reference-only: this provider never creates or deletes repositories on the host. It resolves connection details (URL, host type, auth) used by other resources. Exactly one of `url` or `local` must be set: `url` names the repository directly, while `local` discovers it from a checkout on disk, so a configuration stored inside the repository it manages does not have to hardcode its own URL.
 
     ## Example Usage
 
@@ -143,17 +165,24 @@ def get_repository_output(auth: pulumi.Input[Optional[Optional[Union['GetReposit
     # Resolves and verifies a public repository via ls-remote.
     this = git.get_repository(url="https://github.com/UnstoppableMango/terraform-provider-git.git",
         host="github")
+    # Discovers the repository this configuration is stored in, reading the URL
+    # from its "origin" remote instead of hardcoding it. `host` is inferred from
+    # that URL, and `local.head_ref` reports the branch currently checked out.
+    current = git.get_repository(local={})
     pulumi.export("repositoryId", this.id)
+    pulumi.export("currentRepositoryUrl", current.url)
     ```
 
 
     :param Union['GetRepositoryAuthArgs', 'GetRepositoryAuthArgsDict'] auth: Authentication details used to connect to the repository.
-    :param _builtins.str host: Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
-    :param _builtins.str url: URL of the repository.
+    :param _builtins.str host: Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`. Inferred from `url`'s hostname when unset.
+    :param Union['GetRepositoryLocalArgs', 'GetRepositoryLocalArgsDict'] local: Discovers the repository from a checkout on the filesystem, reading `url` from one of its git remotes instead of taking it literally. Set `local = {}` to discover the repository the Terraform run is executing from.
+    :param _builtins.str url: URL of the repository. Computed from the discovered remote when `local` is set.
     """
     __args__ = dict()
     __args__['auth'] = auth
     __args__['host'] = host
+    __args__['local'] = local
     __args__['url'] = url
     opts = pulumi.InvokeOutputOptions.merge(_utilities.get_invoke_opts_defaults(), opts)
     __ret__ = pulumi.runtime.invoke_output('git:index/getRepository:getRepository', __args__, opts=opts, typ=GetRepositoryResult)
@@ -161,4 +190,5 @@ def get_repository_output(auth: pulumi.Input[Optional[Optional[Union['GetReposit
         auth=pulumi.get(__response__, 'auth'),
         host=pulumi.get(__response__, 'host'),
         id=pulumi.get(__response__, 'id'),
+        local=pulumi.get(__response__, 'local'),
         url=pulumi.get(__response__, 'url')))

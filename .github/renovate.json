@@ -4,5 +4,18 @@
     "github>UnstoppableMango/renovate-config",
     "github>UnstoppableMango/renovate-config:nix",
     "github>UnstoppableMango/renovate-config:release-please"
+  ],
+  "packageRules": [
+    {
+      "description": "Bump the bridged provider in the provider and shim modules on one branch, which regenerate.yml regenerates onto.",
+      "matchPackageNames": ["/^github\\.com/unstoppablemango/terraform-provider-git$/i"],
+      "groupName": "terraform-provider-git",
+      "postUpdateOptions": ["gomodTidy"]
+    },
+    {
+      "description": "The shim is a local module behind a replace directive, never a published one.",
+      "matchPackageNames": ["/^github\\.com/unstoppablemango/terraform-provider-git/shim$/i"],
+      "enabled": false
+    }
   ]
 }

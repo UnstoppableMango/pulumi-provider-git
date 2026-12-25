@@ -7,7 +7,7 @@ import * as outputs from "./types/output";
 import * as utilities from "./utilities";
 
 /**
- * References an existing repository. Reference-only: this provider never creates or deletes repositories on the host. It resolves connection details (URL, host type, auth) used by other resources.
+ * References an existing repository. Reference-only: this provider never creates or deletes repositories on the host. It resolves connection details (URL, host type, auth) used by other resources. Exactly one of `url` or `local` must be set: `url` names the repository directly, while `local` discovers it from a checkout on disk, so a configuration stored inside the repository it manages does not have to hardcode its own URL.
  *
  * ## Example Usage
  *
@@ -22,14 +22,23 @@ import * as utilities from "./utilities";
  *     url: "https://github.com/UnstoppableMango/terraform-provider-git.git",
  *     host: "github",
  * });
+ * // Discovers the repository this configuration is stored in, reading the URL
+ * // from its "origin" remote instead of hardcoding it. `host` is inferred from
+ * // that URL, and `local.head_ref` reports the branch currently checked out.
+ * const current = git.getRepository({
+ *     local: {},
+ * });
  * export const repositoryId = _this.then(_this => _this.id);
+ * export const currentRepositoryUrl = current.then(current => current.url);
  * ```
  */
-export function getRepository(args: GetRepositoryArgs, opts?: pulumi.InvokeOptions): Promise<GetRepositoryResult> {
+export function getRepository(args?: GetRepositoryArgs, opts?: pulumi.InvokeOptions): Promise<GetRepositoryResult> {
+    args = args || {};
     opts = pulumi.mergeOptions(utilities.resourceOptsDefaults(), opts || {});
     return pulumi.runtime.invoke("git:index/getRepository:getRepository", {
         "auth": args.auth,
         "host": args.host,
+        "local": args.local,
         "url": args.url,
     }, opts);
 }
@@ -43,13 +52,17 @@ export interface GetRepositoryArgs {
      */
     auth?: inputs.GetRepositoryAuth;
     /**
-     * Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
+     * Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`. Inferred from `url`'s hostname when unset.
      */
     host?: string;
     /**
-     * URL of the repository.
+     * Discovers the repository from a checkout on the filesystem, reading `url` from one of its git remotes instead of taking it literally. Set `local = {}` to discover the repository the Terraform run is executing from.
      */
-    url: string;
+    local?: inputs.GetRepositoryLocal;
+    /**
+     * URL of the repository. Computed from the discovered remote when `local` is set.
+     */
+    url?: string;
 }
 
 /**
@@ -61,20 +74,24 @@ export interface GetRepositoryResult {
      */
     readonly auth?: outputs.GetRepositoryAuth;
     /**
-     * Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
+     * Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`. Inferred from `url`'s hostname when unset.
      */
-    readonly host?: string;
+    readonly host: string;
     /**
      * Identifier for the repository. Mirrors the `url` attribute.
      */
     readonly id: string;
     /**
-     * URL of the repository.
+     * Discovers the repository from a checkout on the filesystem, reading `url` from one of its git remotes instead of taking it literally. Set `local = {}` to discover the repository the Terraform run is executing from.
+     */
+    readonly local?: outputs.GetRepositoryLocal;
+    /**
+     * URL of the repository. Computed from the discovered remote when `local` is set.
      */
     readonly url: string;
 }
 /**
- * References an existing repository. Reference-only: this provider never creates or deletes repositories on the host. It resolves connection details (URL, host type, auth) used by other resources.
+ * References an existing repository. Reference-only: this provider never creates or deletes repositories on the host. It resolves connection details (URL, host type, auth) used by other resources. Exactly one of `url` or `local` must be set: `url` names the repository directly, while `local` discovers it from a checkout on disk, so a configuration stored inside the repository it manages does not have to hardcode its own URL.
  *
  * ## Example Usage
  *
@@ -89,14 +106,23 @@ export interface GetRepositoryResult {
  *     url: "https://github.com/UnstoppableMango/terraform-provider-git.git",
  *     host: "github",
  * });
+ * // Discovers the repository this configuration is stored in, reading the URL
+ * // from its "origin" remote instead of hardcoding it. `host` is inferred from
+ * // that URL, and `local.head_ref` reports the branch currently checked out.
+ * const current = git.getRepository({
+ *     local: {},
+ * });
  * export const repositoryId = _this.then(_this => _this.id);
+ * export const currentRepositoryUrl = current.then(current => current.url);
  * ```
  */
-export function getRepositoryOutput(args: GetRepositoryOutputArgs, opts?: pulumi.InvokeOutputOptions): pulumi.Output<GetRepositoryResult> {
+export function getRepositoryOutput(args?: GetRepositoryOutputArgs, opts?: pulumi.InvokeOutputOptions): pulumi.Output<GetRepositoryResult> {
+    args = args || {};
     opts = pulumi.mergeOptions(utilities.resourceOptsDefaults(), opts || {});
     return pulumi.runtime.invokeOutput("git:index/getRepository:getRepository", {
         "auth": args.auth,
         "host": args.host,
+        "local": args.local,
         "url": args.url,
     }, opts);
 }
@@ -110,11 +136,15 @@ export interface GetRepositoryOutputArgs {
      */
     auth?: pulumi.Input<inputs.GetRepositoryAuthArgs | undefined>;
     /**
-     * Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
+     * Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`. Inferred from `url`'s hostname when unset.
      */
     host?: pulumi.Input<string | undefined>;
     /**
-     * URL of the repository.
+     * Discovers the repository from a checkout on the filesystem, reading `url` from one of its git remotes instead of taking it literally. Set `local = {}` to discover the repository the Terraform run is executing from.
      */
-    url: pulumi.Input<string>;
+    local?: pulumi.Input<inputs.GetRepositoryLocalArgs | undefined>;
+    /**
+     * URL of the repository. Computed from the discovered remote when `local` is set.
+     */
+    url?: pulumi.Input<string | undefined>;
 }

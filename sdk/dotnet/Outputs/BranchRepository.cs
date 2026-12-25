@@ -19,6 +19,10 @@ namespace UnMango.Git.Outputs
         /// </summary>
         public readonly Outputs.BranchRepositoryAuth? Auth;
         /// <summary>
+        /// Branch currently checked out in the working copy this configuration runs from. Set it from `data.git_repository.&lt;name&gt;.local.head_ref` to be warned when applying this resource would rewrite the branch Terraform is running from. Purely advisory: it never changes which branch is pushed.
+        /// </summary>
+        public readonly string? HeadRef;
+        /// <summary>
         /// Type of host the repository is on. Must be one of `Github`, `Gitlab`, or `Generic`.
         /// </summary>
         public readonly string? Host;
@@ -31,11 +35,14 @@ namespace UnMango.Git.Outputs
         private BranchRepository(
             Outputs.BranchRepositoryAuth? auth,
 
+            string? headRef,
+
             string? host,
 
             string url)
         {
             Auth = auth;
+            HeadRef = headRef;
             Host = host;
             Url = url;
         }

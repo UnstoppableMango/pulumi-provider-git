@@ -16,12 +16,11 @@ jobs:
   regenerate:
     runs-on: ubuntu-latest
     steps:
-      # Pushed with the PAT, as in release-please.yml, because a push made with
-      # GITHUB_TOKEN starts no CI run. That push starts this workflow again,
-      # which then finds nothing to commit.
+      # No credentials persist: the build runs the bumped dependency's code,
+      # so only the push step below sees the PAT.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          persist-credentials: false
 
       - uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
         with:
@@ -34,13 +33,22 @@ jobs:
           name: unstoppablemango
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
+      # Renovate leaves the provider module's indirect requirement on the old
+      # version when it bumps the shim's direct one.
+      - run: nix develop -c sh -c 'cd provider && go mod tidy'
+
       - run: nix develop -c make vendor_hash generate npm_deps
 
+      # Pushed with the PAT, as in release-please.yml, because a push made with
+      # GITHUB_TOKEN starts no CI run. That push starts this workflow again,
+      # which then finds nothing to commit.
       - name: Commit regenerated sources
+        env:
+          TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- sdk flake.nix provider/cmd/pulumi-resource-git/schema.json
+          git add -- sdk flake.nix provider/go.mod provider/go.sum provider/cmd/pulumi-resource-git/schema.json
           git diff --cached --quiet && exit 0
           git commit -m 'chore: regenerate for the bridged provider bump'
-          git push
+          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"

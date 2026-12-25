@@ -108,6 +108,13 @@
                 npmDepsHash = "sha256-SYv18ouP+fYHB/5ldvrVDgsyobt+PbKXv8uXHK5mw6Q=";
               };
 
+              # The committed README.md is a symlink to the root one, which
+              # setuptools reads for the package description.
+              python.srcPaths = [
+                "sdk/python"
+                "README.md"
+              ];
+
               go.vendorHash = "sha256-3m92XeNznUgT2pBgcngUqOn8e0cirwc0Jo47alif6Dw=";
               dotnet.nugetDeps = ./nix/dotnet-deps.json;
             };

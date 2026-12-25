@@ -10,6 +10,7 @@
       "description": "Bump the bridged provider in the provider and shim modules on one branch, which regenerate.yml regenerates onto.",
       "matchPackageNames": ["/^github\\.com/unstoppablemango/terraform-provider-git$/i"],
       "groupName": "terraform-provider-git",
+      "groupSlug": "terraform-provider-git",
       "postUpdateOptions": ["gomodTidy"]
     },
     {

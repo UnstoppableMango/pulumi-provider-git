@@ -29,6 +29,8 @@ __all__ = [
     'GetPatchGitlabArgsDict',
     'GetRepositoryAuthArgs',
     'GetRepositoryAuthArgsDict',
+    'GetRepositoryLocalArgs',
+    'GetRepositoryLocalArgsDict',
 ]
 
 class BranchRepositoryArgsDict(TypedDict):
@@ -40,6 +42,10 @@ class BranchRepositoryArgsDict(TypedDict):
     """
     Authentication details used to connect to the repository.
     """
+    head_ref: NotRequired[pulumi.Input[Optional[_builtins.str]]]
+    """
+    Branch currently checked out in the working copy this configuration runs from. Set it from `data.git_repository.<name>.local.head_ref` to be warned when applying this resource would rewrite the branch Terraform is running from. Purely advisory: it never changes which branch is pushed.
+    """
     host: NotRequired[pulumi.Input[Optional[_builtins.str]]]
     """
     Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
@@ -50,15 +56,19 @@ class BranchRepositoryArgs:
     def __init__(__self__, *,
                  url: pulumi.Input[_builtins.str],
                  auth: pulumi.Input[Optional['BranchRepositoryAuthArgs']] = None,
+                 head_ref: pulumi.Input[Optional[_builtins.str]] = None,
                  host: pulumi.Input[Optional[_builtins.str]] = None):
         """
         :param pulumi.Input[_builtins.str] url: URL of the repository.
         :param pulumi.Input['BranchRepositoryAuthArgs'] auth: Authentication details used to connect to the repository.
+        :param pulumi.Input[_builtins.str] head_ref: Branch currently checked out in the working copy this configuration runs from. Set it from `data.git_repository.<name>.local.head_ref` to be warned when applying this resource would rewrite the branch Terraform is running from. Purely advisory: it never changes which branch is pushed.
         :param pulumi.Input[_builtins.str] host: Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
         """
         pulumi.set(__self__, "url", url)
         if auth is not None:
             pulumi.set(__self__, "auth", auth)
+        if head_ref is not None:
+            pulumi.set(__self__, "head_ref", head_ref)
         if host is not None:
             pulumi.set(__self__, "host", host)
 
@@ -85,6 +95,18 @@ class BranchRepositoryArgs:
     @auth.setter
     def auth(self, value: pulumi.Input[Optional['BranchRepositoryAuthArgs']]):
         pulumi.set(self, "auth", value)
+
+    @_builtins.property
+    @pulumi.getter(name="headRef")
+    def head_ref(self) -> pulumi.Input[Optional[_builtins.str]]:
+        """
+        Branch currently checked out in the working copy this configuration runs from. Set it from `data.git_repository.<name>.local.head_ref` to be warned when applying this resource would rewrite the branch Terraform is running from. Purely advisory: it never changes which branch is pushed.
+        """
+        return pulumi.get(self, "head_ref")
+
+    @head_ref.setter
+    def head_ref(self, value: pulumi.Input[Optional[_builtins.str]]):
+        pulumi.set(self, "head_ref", value)
 
     @_builtins.property
     @pulumi.getter
@@ -160,7 +182,7 @@ class ProviderAuthArgs:
 class GetPatchAuthArgsDict(TypedDict):
     token: NotRequired[_builtins.str]
     """
-    Token used to authenticate with the GitHub or GitLab API.
+    Token used to authenticate with the repository host.
     """
 
 @pulumi.input_type
@@ -168,7 +190,7 @@ class GetPatchAuthArgs:
     def __init__(__self__, *,
                  token: Optional[_builtins.str] = None):
         """
-        :param _builtins.str token: Token used to authenticate with the GitHub or GitLab API.
+        :param _builtins.str token: Token used to authenticate with the repository host.
         """
         if token is not None:
             pulumi.set(__self__, "token", token)
@@ -177,7 +199,7 @@ class GetPatchAuthArgs:
     @pulumi.getter
     def token(self) -> Optional[_builtins.str]:
         """
-        Token used to authenticate with the GitHub or GitLab API.
+        Token used to authenticate with the repository host.
         """
         return pulumi.get(self, "token")
 
@@ -387,5 +409,130 @@ class GetRepositoryAuthArgs:
     @token.setter
     def token(self, value: Optional[_builtins.str]):
         pulumi.set(self, "token", value)
+
+
+class GetRepositoryLocalArgsDict(TypedDict):
+    head_ref: _builtins.str
+    """
+    Name of the branch currently checked out in the discovered working copy. Empty when `HEAD` is detached or the repository has no commits.
+    """
+    head_sha: _builtins.str
+    """
+    Commit `HEAD` points at in the discovered working copy. Empty when the repository has no commits.
+    """
+    remote_url: _builtins.str
+    """
+    URL of `remote` exactly as the discovered repository's git config records it, before any rewrite to `https`. Differs from `url` when an SSH remote was rewritten for token auth.
+    """
+    root: _builtins.str
+    """
+    Absolute path of the discovered working tree's root. Empty for a bare repository.
+    """
+    path: NotRequired[_builtins.str]
+    """
+    Path anywhere inside the working copy to discover; parent directories are walked until a repository is found. Defaults to the directory Terraform was invoked from. Relative paths resolve against the provider process's working directory, so prefer `path.root` when the configuration may be applied from elsewhere.
+    """
+    remote: NotRequired[_builtins.str]
+    """
+    Name of the git remote to read the URL from. Defaults to `origin`.
+    """
+
+@pulumi.input_type
+class GetRepositoryLocalArgs:
+    def __init__(__self__, *,
+                 head_ref: _builtins.str,
+                 head_sha: _builtins.str,
+                 remote_url: _builtins.str,
+                 root: _builtins.str,
+                 path: Optional[_builtins.str] = None,
+                 remote: Optional[_builtins.str] = None):
+        """
+        :param _builtins.str head_ref: Name of the branch currently checked out in the discovered working copy. Empty when `HEAD` is detached or the repository has no commits.
+        :param _builtins.str head_sha: Commit `HEAD` points at in the discovered working copy. Empty when the repository has no commits.
+        :param _builtins.str remote_url: URL of `remote` exactly as the discovered repository's git config records it, before any rewrite to `https`. Differs from `url` when an SSH remote was rewritten for token auth.
+        :param _builtins.str root: Absolute path of the discovered working tree's root. Empty for a bare repository.
+        :param _builtins.str path: Path anywhere inside the working copy to discover; parent directories are walked until a repository is found. Defaults to the directory Terraform was invoked from. Relative paths resolve against the provider process's working directory, so prefer `path.root` when the configuration may be applied from elsewhere.
+        :param _builtins.str remote: Name of the git remote to read the URL from. Defaults to `origin`.
+        """
+        pulumi.set(__self__, "head_ref", head_ref)
+        pulumi.set(__self__, "head_sha", head_sha)
+        pulumi.set(__self__, "remote_url", remote_url)
+        pulumi.set(__self__, "root", root)
+        if path is not None:
+            pulumi.set(__self__, "path", path)
+        if remote is not None:
+            pulumi.set(__self__, "remote", remote)
+
+    @_builtins.property
+    @pulumi.getter(name="headRef")
+    def head_ref(self) -> _builtins.str:
+        """
+        Name of the branch currently checked out in the discovered working copy. Empty when `HEAD` is detached or the repository has no commits.
+        """
+        return pulumi.get(self, "head_ref")
+
+    @head_ref.setter
+    def head_ref(self, value: _builtins.str):
+        pulumi.set(self, "head_ref", value)
+
+    @_builtins.property
+    @pulumi.getter(name="headSha")
+    def head_sha(self) -> _builtins.str:
+        """
+        Commit `HEAD` points at in the discovered working copy. Empty when the repository has no commits.
+        """
+        return pulumi.get(self, "head_sha")
+
+    @head_sha.setter
+    def head_sha(self, value: _builtins.str):
+        pulumi.set(self, "head_sha", value)
+
+    @_builtins.property
+    @pulumi.getter(name="remoteUrl")
+    def remote_url(self) -> _builtins.str:
+        """
+        URL of `remote` exactly as the discovered repository's git config records it, before any rewrite to `https`. Differs from `url` when an SSH remote was rewritten for token auth.
+        """
+        return pulumi.get(self, "remote_url")
+
+    @remote_url.setter
+    def remote_url(self, value: _builtins.str):
+        pulumi.set(self, "remote_url", value)
+
+    @_builtins.property
+    @pulumi.getter
+    def root(self) -> _builtins.str:
+        """
+        Absolute path of the discovered working tree's root. Empty for a bare repository.
+        """
+        return pulumi.get(self, "root")
+
+    @root.setter
+    def root(self, value: _builtins.str):
+        pulumi.set(self, "root", value)
+
+    @_builtins.property
+    @pulumi.getter
+    def path(self) -> Optional[_builtins.str]:
+        """
+        Path anywhere inside the working copy to discover; parent directories are walked until a repository is found. Defaults to the directory Terraform was invoked from. Relative paths resolve against the provider process's working directory, so prefer `path.root` when the configuration may be applied from elsewhere.
+        """
+        return pulumi.get(self, "path")
+
+    @path.setter
+    def path(self, value: Optional[_builtins.str]):
+        pulumi.set(self, "path", value)
+
+    @_builtins.property
+    @pulumi.getter
+    def remote(self) -> Optional[_builtins.str]:
+        """
+        Name of the git remote to read the URL from. Defaults to `origin`.
+        """
+        return pulumi.get(self, "remote")
+
+    @remote.setter
+    def remote(self, value: Optional[_builtins.str]):
+        pulumi.set(self, "remote", value)
 
 

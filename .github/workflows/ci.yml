@@ -49,10 +49,11 @@ jobs:
 
       - run: nix flake check
 
-  # Substitute for the flake's `sdkDrift` check, which is deliberately unset
-  # (see the comment in flake.nix, upstream pulumi2nix issue #61). It also
-  # catches a version bump that landed in VERSION and the committed SDK
-  # manifests but was never regenerated.
+  # The flake's sdkDrift checks cover each committed sdk/<lang> tree, but they
+  # skip the files tfgen never writes (package-lock.json, go.mod, go.sum, the
+  # Python README symlink), and nothing in the flake compares the committed
+  # schema.json. This job regenerates everything through `make generate` and
+  # catches drift in those too.
   codegen:
     runs-on: ubuntu-latest
     steps:

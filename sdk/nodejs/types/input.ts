@@ -11,6 +11,10 @@ export interface BranchRepository {
      */
     auth?: pulumi.Input<inputs.BranchRepositoryAuth | undefined>;
     /**
+     * Branch currently checked out in the working copy this configuration runs from. Set it from `data.git_repository.<name>.local.head_ref` to be warned when applying this resource would rewrite the branch Terraform is running from. Purely advisory: it never changes which branch is pushed.
+     */
+    headRef?: pulumi.Input<string | undefined>;
+    /**
      * Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
      */
     host?: pulumi.Input<string | undefined>;
@@ -29,14 +33,14 @@ export interface BranchRepositoryAuth {
 
 export interface GetPatchAuth {
     /**
-     * Token used to authenticate with the GitHub or GitLab API.
+     * Token used to authenticate with the repository host.
      */
     token?: string;
 }
 
 export interface GetPatchAuthArgs {
     /**
-     * Token used to authenticate with the GitHub or GitLab API.
+     * Token used to authenticate with the repository host.
      */
     token?: pulumi.Input<string | undefined>;
 }
@@ -129,6 +133,60 @@ export interface GetRepositoryAuthArgs {
      * Token used to authenticate with the repository host.
      */
     token?: pulumi.Input<string | undefined>;
+}
+
+export interface GetRepositoryLocal {
+    /**
+     * Name of the branch currently checked out in the discovered working copy. Empty when `HEAD` is detached or the repository has no commits.
+     */
+    headRef?: string;
+    /**
+     * Commit `HEAD` points at in the discovered working copy. Empty when the repository has no commits.
+     */
+    headSha?: string;
+    /**
+     * Path anywhere inside the working copy to discover; parent directories are walked until a repository is found. Defaults to the directory Terraform was invoked from. Relative paths resolve against the provider process's working directory, so prefer `path.root` when the configuration may be applied from elsewhere.
+     */
+    path?: string;
+    /**
+     * Name of the git remote to read the URL from. Defaults to `origin`.
+     */
+    remote?: string;
+    /**
+     * URL of `remote` exactly as the discovered repository's git config records it, before any rewrite to `https`. Differs from `url` when an SSH remote was rewritten for token auth.
+     */
+    remoteUrl?: string;
+    /**
+     * Absolute path of the discovered working tree's root. Empty for a bare repository.
+     */
+    root?: string;
+}
+
+export interface GetRepositoryLocalArgs {
+    /**
+     * Name of the branch currently checked out in the discovered working copy. Empty when `HEAD` is detached or the repository has no commits.
+     */
+    headRef?: pulumi.Input<string | undefined>;
+    /**
+     * Commit `HEAD` points at in the discovered working copy. Empty when the repository has no commits.
+     */
+    headSha?: pulumi.Input<string | undefined>;
+    /**
+     * Path anywhere inside the working copy to discover; parent directories are walked until a repository is found. Defaults to the directory Terraform was invoked from. Relative paths resolve against the provider process's working directory, so prefer `path.root` when the configuration may be applied from elsewhere.
+     */
+    path?: pulumi.Input<string | undefined>;
+    /**
+     * Name of the git remote to read the URL from. Defaults to `origin`.
+     */
+    remote?: pulumi.Input<string | undefined>;
+    /**
+     * URL of `remote` exactly as the discovered repository's git config records it, before any rewrite to `https`. Differs from `url` when an SSH remote was rewritten for token auth.
+     */
+    remoteUrl?: pulumi.Input<string | undefined>;
+    /**
+     * Absolute path of the discovered working tree's root. Empty for a bare repository.
+     */
+    root?: pulumi.Input<string | undefined>;
 }
 
 export interface ProviderAuth {

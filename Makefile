@@ -83,6 +83,16 @@ npm_deps:
 	hash=$$(prefetch-npm-deps sdk/nodejs/package-lock.json) \
 		&& sed -i "s|npmDepsHash = \".*\";|npmDepsHash = \"$$hash\";|" flake.nix
 
+# Rewrites the provider's vendorHash in flake.nix (the first, unprefixed one; the
+# Go SDK's is `go.vendorHash`). It covers provider/go.sum, so every Go
+# dependency bump changes it. An empty hash makes the build fail and report the
+# real one.
+vendor_hash:
+	sed -i 's|^\(            vendorHash = \)".*";|\1"";|' flake.nix
+	hash=$$(nix build .# 2>&1 | sed -n 's/^ *got: *//p' | head -1) \
+		&& [ -n "$$hash" ] \
+		&& sed -i "s|^\(            vendorHash = \)\"\";|\1\"$$hash\";|" flake.nix
+
 # The Node.js SDK as an npm tarball, for consumers that can only `npm install`
 # or `bun install` (the Pulumi Kubernetes Operator's workspace pod, for one).
 # goreleaser runs this as a hook and attaches the result to the release next to
@@ -96,4 +106,4 @@ sdk_nodejs_tarball:
 
 .PHONY: build update check lint format fmt generate tfgen \
 	generate_nodejs generate_python generate_go generate_dotnet \
-	nuget_deps npm_deps sdk_nodejs_tarball
+	nuget_deps npm_deps vendor_hash sdk_nodejs_tarball

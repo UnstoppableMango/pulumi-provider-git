@@ -13,7 +13,7 @@ namespace UnMango.Git
     public static class GetRepository
     {
         /// <summary>
-        /// References an existing repository. Reference-only: this provider never creates or deletes repositories on the host. It resolves connection details (URL, host type, auth) used by other resources.
+        /// References an existing repository. Reference-only: this provider never creates or deletes repositories on the host. It resolves connection details (URL, host type, auth) used by other resources. Exactly one of `Url` or `Local` must be set: `Url` names the repository directly, while `Local` discovers it from a checkout on disk, so a configuration stored inside the repository it manages does not have to hardcode its own URL.
         /// 
         /// ## Example Usage
         /// 
@@ -34,18 +34,27 @@ namespace UnMango.Git
         ///         Host = "github",
         ///     });
         /// 
+        ///     // Discovers the repository this configuration is stored in, reading the URL
+        ///     // from its "origin" remote instead of hardcoding it. `host` is inferred from
+        ///     // that URL, and `local.head_ref` reports the branch currently checked out.
+        ///     var current = Git.GetRepository.Invoke(new()
+        ///     {
+        ///         Local = null,
+        ///     });
+        /// 
         ///     return new Dictionary&lt;string, object?&gt;
         ///     {
         ///         ["repositoryId"] = @this.Apply(@this =&gt; @this.Apply(getRepositoryResult =&gt; getRepositoryResult.Id)),
+        ///         ["currentRepositoryUrl"] = current.Apply(getRepositoryResult =&gt; getRepositoryResult.Url),
         ///     };
         /// });
         /// ```
         /// </summary>
-        public static Task<GetRepositoryResult> InvokeAsync(GetRepositoryArgs args, InvokeOptions? options = null)
+        public static Task<GetRepositoryResult> InvokeAsync(GetRepositoryArgs? args = null, InvokeOptions? options = null)
             => global::Pulumi.Deployment.Instance.InvokeAsync<GetRepositoryResult>("git:index/getRepository:getRepository", args ?? new GetRepositoryArgs(), options.WithDefaults());
 
         /// <summary>
-        /// References an existing repository. Reference-only: this provider never creates or deletes repositories on the host. It resolves connection details (URL, host type, auth) used by other resources.
+        /// References an existing repository. Reference-only: this provider never creates or deletes repositories on the host. It resolves connection details (URL, host type, auth) used by other resources. Exactly one of `Url` or `Local` must be set: `Url` names the repository directly, while `Local` discovers it from a checkout on disk, so a configuration stored inside the repository it manages does not have to hardcode its own URL.
         /// 
         /// ## Example Usage
         /// 
@@ -66,18 +75,27 @@ namespace UnMango.Git
         ///         Host = "github",
         ///     });
         /// 
+        ///     // Discovers the repository this configuration is stored in, reading the URL
+        ///     // from its "origin" remote instead of hardcoding it. `host` is inferred from
+        ///     // that URL, and `local.head_ref` reports the branch currently checked out.
+        ///     var current = Git.GetRepository.Invoke(new()
+        ///     {
+        ///         Local = null,
+        ///     });
+        /// 
         ///     return new Dictionary&lt;string, object?&gt;
         ///     {
         ///         ["repositoryId"] = @this.Apply(@this =&gt; @this.Apply(getRepositoryResult =&gt; getRepositoryResult.Id)),
+        ///         ["currentRepositoryUrl"] = current.Apply(getRepositoryResult =&gt; getRepositoryResult.Url),
         ///     };
         /// });
         /// ```
         /// </summary>
-        public static Output<GetRepositoryResult> Invoke(GetRepositoryInvokeArgs args, InvokeOptions? options = null)
+        public static Output<GetRepositoryResult> Invoke(GetRepositoryInvokeArgs? args = null, InvokeOptions? options = null)
             => global::Pulumi.Deployment.Instance.Invoke<GetRepositoryResult>("git:index/getRepository:getRepository", args ?? new GetRepositoryInvokeArgs(), options.WithDefaults());
 
         /// <summary>
-        /// References an existing repository. Reference-only: this provider never creates or deletes repositories on the host. It resolves connection details (URL, host type, auth) used by other resources.
+        /// References an existing repository. Reference-only: this provider never creates or deletes repositories on the host. It resolves connection details (URL, host type, auth) used by other resources. Exactly one of `Url` or `Local` must be set: `Url` names the repository directly, while `Local` discovers it from a checkout on disk, so a configuration stored inside the repository it manages does not have to hardcode its own URL.
         /// 
         /// ## Example Usage
         /// 
@@ -98,9 +116,18 @@ namespace UnMango.Git
         ///         Host = "github",
         ///     });
         /// 
+        ///     // Discovers the repository this configuration is stored in, reading the URL
+        ///     // from its "origin" remote instead of hardcoding it. `host` is inferred from
+        ///     // that URL, and `local.head_ref` reports the branch currently checked out.
+        ///     var current = Git.GetRepository.Invoke(new()
+        ///     {
+        ///         Local = null,
+        ///     });
+        /// 
         ///     return new Dictionary&lt;string, object?&gt;
         ///     {
         ///         ["repositoryId"] = @this.Apply(@this =&gt; @this.Apply(getRepositoryResult =&gt; getRepositoryResult.Id)),
+        ///         ["currentRepositoryUrl"] = current.Apply(getRepositoryResult =&gt; getRepositoryResult.Url),
         ///     };
         /// });
         /// ```
@@ -119,16 +146,22 @@ namespace UnMango.Git
         public Inputs.GetRepositoryAuthArgs? Auth { get; set; }
 
         /// <summary>
-        /// Type of host the repository is on. Must be one of `Github`, `Gitlab`, or `Generic`.
+        /// Type of host the repository is on. Must be one of `Github`, `Gitlab`, or `Generic`. Inferred from `Url`'s hostname when unset.
         /// </summary>
         [Input("host")]
         public string? Host { get; set; }
 
         /// <summary>
-        /// URL of the repository.
+        /// Discovers the repository from a checkout on the filesystem, reading `Url` from one of its git remotes instead of taking it literally. Set `local = {}` to discover the repository the Terraform run is executing from.
         /// </summary>
-        [Input("url", required: true)]
-        public string Url { get; set; } = null!;
+        [Input("local")]
+        public Inputs.GetRepositoryLocalArgs? Local { get; set; }
+
+        /// <summary>
+        /// URL of the repository. Computed from the discovered remote when `Local` is set.
+        /// </summary>
+        [Input("url")]
+        public string? Url { get; set; }
 
         public GetRepositoryArgs()
         {
@@ -145,16 +178,22 @@ namespace UnMango.Git
         public Input<Inputs.GetRepositoryAuthInputArgs>? Auth { get; set; }
 
         /// <summary>
-        /// Type of host the repository is on. Must be one of `Github`, `Gitlab`, or `Generic`.
+        /// Type of host the repository is on. Must be one of `Github`, `Gitlab`, or `Generic`. Inferred from `Url`'s hostname when unset.
         /// </summary>
         [Input("host")]
         public Input<string>? Host { get; set; }
 
         /// <summary>
-        /// URL of the repository.
+        /// Discovers the repository from a checkout on the filesystem, reading `Url` from one of its git remotes instead of taking it literally. Set `local = {}` to discover the repository the Terraform run is executing from.
         /// </summary>
-        [Input("url", required: true)]
-        public Input<string> Url { get; set; } = null!;
+        [Input("local")]
+        public Input<Inputs.GetRepositoryLocalInputArgs>? Local { get; set; }
+
+        /// <summary>
+        /// URL of the repository. Computed from the discovered remote when `Local` is set.
+        /// </summary>
+        [Input("url")]
+        public Input<string>? Url { get; set; }
 
         public GetRepositoryInvokeArgs()
         {
@@ -171,15 +210,19 @@ namespace UnMango.Git
         /// </summary>
         public readonly Outputs.GetRepositoryAuthResult? Auth;
         /// <summary>
-        /// Type of host the repository is on. Must be one of `Github`, `Gitlab`, or `Generic`.
+        /// Type of host the repository is on. Must be one of `Github`, `Gitlab`, or `Generic`. Inferred from `Url`'s hostname when unset.
         /// </summary>
-        public readonly string? Host;
+        public readonly string Host;
         /// <summary>
         /// Identifier for the repository. Mirrors the `Url` attribute.
         /// </summary>
         public readonly string Id;
         /// <summary>
-        /// URL of the repository.
+        /// Discovers the repository from a checkout on the filesystem, reading `Url` from one of its git remotes instead of taking it literally. Set `local = {}` to discover the repository the Terraform run is executing from.
+        /// </summary>
+        public readonly Outputs.GetRepositoryLocalResult? Local;
+        /// <summary>
+        /// URL of the repository. Computed from the discovered remote when `Local` is set.
         /// </summary>
         public readonly string Url;
 
@@ -187,15 +230,18 @@ namespace UnMango.Git
         private GetRepositoryResult(
             Outputs.GetRepositoryAuthResult? auth,
 
-            string? host,
+            string host,
 
             string id,
+
+            Outputs.GetRepositoryLocalResult? local,
 
             string url)
         {
             Auth = auth;
             Host = host;
             Id = id;
+            Local = local;
             Url = url;
         }
     }

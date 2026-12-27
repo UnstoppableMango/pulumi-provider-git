@@ -12,7 +12,7 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
 
-// Tracks a branch's base ref within a repository, and optionally an ordered patch stack applied on top of it. When `patches` is set, the resulting commits are force-pushed to the branch on the remote; otherwise this resource only resolves and tracks the observed base ref.
+// Tracks a branch's base ref within a repository, and optionally an ordered patch stack applied on top of it. When `patches` is set, the resulting commits are force-pushed to the branch on the remote; otherwise this resource only resolves and tracks the observed base ref. Destroying this resource is a no-op: it does not own branch existence on the remote, so `terraform destroy` only removes it from Terraform state and leaves the branch and any pushed patches in place.
 //
 // ## Example Usage
 //
@@ -48,6 +48,17 @@ import (
 //		})
 //	}
 //
+// ```
+//
+// ## Import
+//
+// The `pulumi import` command can be used, for example:
+//
+// !/bin/sh
+// Import format: <repository url>#<branch name>
+//
+// ```sh
+// $ pulumi import git:index/branch:Branch example "https://github.com/org/repo.git#main"
 // ```
 type Branch struct {
 	pulumi.CustomResourceState

@@ -11,7 +11,7 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
 
-// References an existing repository. Reference-only: this provider never creates or deletes repositories on the host. It resolves connection details (URL, host type, auth) used by other resources.
+// References an existing repository. Reference-only: this provider never creates or deletes repositories on the host. It resolves connection details (URL, host type, auth) used by other resources. Exactly one of `url` or `local` must be set: `url` names the repository directly, while `local` discovers it from a checkout on disk, so a configuration stored inside the repository it manages does not have to hardcode its own URL.
 //
 // ## Example Usage
 //
@@ -31,13 +31,23 @@ import (
 //			// acceptance test against an in-process build; see examples/provider/provider.tf.
 //			// Resolves and verifies a public repository via ls-remote.
 //			this, err := git.GetRepository(ctx, &git.GetRepositoryArgs{
-//				Url:  "https://github.com/UnstoppableMango/terraform-provider-git.git",
+//				Url:  pulumi.StringRef("https://github.com/UnstoppableMango/terraform-provider-git.git"),
 //				Host: pulumi.StringRef("github"),
 //			}, nil)
 //			if err != nil {
 //				return err
 //			}
+//			// Discovers the repository this configuration is stored in, reading the URL
+//			// from its "origin" remote instead of hardcoding it. `host` is inferred from
+//			// that URL, and `local.head_ref` reports the branch currently checked out.
+//			current, err := git.GetRepository(ctx, &git.GetRepositoryArgs{
+//				Local: git.GetRepositoryLocal{},
+//			}, nil)
+//			if err != nil {
+//				return err
+//			}
 //			ctx.Export("repositoryId", this.Id)
+//			ctx.Export("currentRepositoryUrl", current.Url)
 //			return nil
 //		})
 //	}
@@ -57,21 +67,25 @@ func GetRepository(ctx *pulumi.Context, args *GetRepositoryArgs, opts ...pulumi.
 type GetRepositoryArgs struct {
 	// Authentication details used to connect to the repository.
 	Auth *GetRepositoryAuth `pulumi:"auth"`
-	// Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
+	// Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`. Inferred from `url`'s hostname when unset.
 	Host *string `pulumi:"host"`
-	// URL of the repository.
-	Url string `pulumi:"url"`
+	// Discovers the repository from a checkout on the filesystem, reading `url` from one of its git remotes instead of taking it literally. Set `local = {}` to discover the repository the Terraform run is executing from.
+	Local *GetRepositoryLocal `pulumi:"local"`
+	// URL of the repository. Computed from the discovered remote when `local` is set.
+	Url *string `pulumi:"url"`
 }
 
 // A collection of values returned by getRepository.
 type GetRepositoryResult struct {
 	// Authentication details used to connect to the repository.
 	Auth *GetRepositoryAuth `pulumi:"auth"`
-	// Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
-	Host *string `pulumi:"host"`
+	// Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`. Inferred from `url`'s hostname when unset.
+	Host string `pulumi:"host"`
 	// Identifier for the repository. Mirrors the `url` attribute.
 	Id string `pulumi:"id"`
-	// URL of the repository.
+	// Discovers the repository from a checkout on the filesystem, reading `url` from one of its git remotes instead of taking it literally. Set `local = {}` to discover the repository the Terraform run is executing from.
+	Local *GetRepositoryLocal `pulumi:"local"`
+	// URL of the repository. Computed from the discovered remote when `local` is set.
 	Url string `pulumi:"url"`
 }
 
@@ -88,10 +102,12 @@ func GetRepositoryOutput(ctx *pulumi.Context, args GetRepositoryOutputArgs, opts
 type GetRepositoryOutputArgs struct {
 	// Authentication details used to connect to the repository.
 	Auth GetRepositoryAuthPtrInput `pulumi:"auth"`
-	// Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
+	// Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`. Inferred from `url`'s hostname when unset.
 	Host pulumi.StringPtrInput `pulumi:"host"`
-	// URL of the repository.
-	Url pulumi.StringInput `pulumi:"url"`
+	// Discovers the repository from a checkout on the filesystem, reading `url` from one of its git remotes instead of taking it literally. Set `local = {}` to discover the repository the Terraform run is executing from.
+	Local GetRepositoryLocalPtrInput `pulumi:"local"`
+	// URL of the repository. Computed from the discovered remote when `local` is set.
+	Url pulumi.StringPtrInput `pulumi:"url"`
 }
 
 func (GetRepositoryOutputArgs) ElementType() reflect.Type {
@@ -118,9 +134,9 @@ func (o GetRepositoryResultOutput) Auth() GetRepositoryAuthPtrOutput {
 	return o.ApplyT(func(v GetRepositoryResult) *GetRepositoryAuth { return v.Auth }).(GetRepositoryAuthPtrOutput)
 }
 
-// Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`.
-func (o GetRepositoryResultOutput) Host() pulumi.StringPtrOutput {
-	return o.ApplyT(func(v GetRepositoryResult) *string { return v.Host }).(pulumi.StringPtrOutput)
+// Type of host the repository is on. Must be one of `github`, `gitlab`, or `generic`. Inferred from `url`'s hostname when unset.
+func (o GetRepositoryResultOutput) Host() pulumi.StringOutput {
+	return o.ApplyT(func(v GetRepositoryResult) string { return v.Host }).(pulumi.StringOutput)
 }
 
 // Identifier for the repository. Mirrors the `url` attribute.
@@ -128,7 +144,12 @@ func (o GetRepositoryResultOutput) Id() pulumi.StringOutput {
 	return o.ApplyT(func(v GetRepositoryResult) string { return v.Id }).(pulumi.StringOutput)
 }
 
-// URL of the repository.
+// Discovers the repository from a checkout on the filesystem, reading `url` from one of its git remotes instead of taking it literally. Set `local = {}` to discover the repository the Terraform run is executing from.
+func (o GetRepositoryResultOutput) Local() GetRepositoryLocalPtrOutput {
+	return o.ApplyT(func(v GetRepositoryResult) *GetRepositoryLocal { return v.Local }).(GetRepositoryLocalPtrOutput)
+}
+
+// URL of the repository. Computed from the discovered remote when `local` is set.
 func (o GetRepositoryResultOutput) Url() pulumi.StringOutput {
 	return o.ApplyT(func(v GetRepositoryResult) string { return v.Url }).(pulumi.StringOutput)
 }

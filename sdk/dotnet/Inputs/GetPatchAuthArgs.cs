@@ -17,7 +17,7 @@ namespace UnMango.Git.Inputs
         private Input<string>? _token;
 
         /// <summary>
-        /// Token used to authenticate with the GitHub or GitLab API.
+        /// Token used to authenticate with the repository host.
         /// </summary>
         public Input<string>? Token
         {

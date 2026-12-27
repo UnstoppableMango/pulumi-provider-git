@@ -20,6 +20,12 @@ namespace UnMango.Git.Inputs
         public Input<Inputs.BranchRepositoryAuthGetArgs>? Auth { get; set; }
 
         /// <summary>
+        /// Branch currently checked out in the working copy this configuration runs from. Set it from `data.git_repository.&lt;name&gt;.local.head_ref` to be warned when applying this resource would rewrite the branch Terraform is running from. Purely advisory: it never changes which branch is pushed.
+        /// </summary>
+        [Input("headRef")]
+        public Input<string>? HeadRef { get; set; }
+
+        /// <summary>
         /// Type of host the repository is on. Must be one of `Github`, `Gitlab`, or `Generic`.
         /// </summary>
         [Input("host")]
